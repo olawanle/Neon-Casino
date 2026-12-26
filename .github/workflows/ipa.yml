@@ -1,0 +1,38 @@
+name: iPhone app file
+
+on:
+  push:
+    branches: [ ipa-build ]
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      # Unsigned device build; the install tool signs it with your Apple ID
+      - name: Build for iPhone
+        run: |
+          xcodebuild build \
+            -project Neon-Casino.xcodeproj \
+            -scheme Neon-Casino \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qr NeonSlots-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NeonSlots-ipa
+          path: NeonSlots-unsigned.ipa
+          if-no-files-found: error
